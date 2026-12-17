@@ -1,0 +1,13 @@
+{
+  "package": "li.korewa.modifymininglevel.mixin.tconstruct",
+  "required": true,
+  "refmap": "mixins.modifymininglevel.refmap.json",
+  "target": "@env(DEFAULT)",
+  "minVersion": "0.8.5",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [
+    "MaterialMixin"
+  ],
+  "server": [],
+  "client": []
+}
