@@ -2,12 +2,14 @@ package li.korewa.modifymininglevel.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonSyntaxException;
 import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import li.korewa.modifymininglevel.ModifyMiningLevel;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemTool;
 import net.minecraft.launchwrapper.Launch;
@@ -18,6 +20,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -50,18 +54,37 @@ public class MaterialConfig {
         File configFile = new File(gameDir, "config/modifymininglevel.json");
         configPath = configFile.getAbsolutePath();
         if (!configFile.exists()) {
-            MaterialConfig defaults = new MaterialConfig();
-            defaults.save(configFile);
-            return defaults;
+            return createDefault(configFile, false);
         }
 
         try (BufferedReader reader = Files.newBufferedReader(configFile.toPath(), StandardCharsets.UTF_8)) {
             MaterialConfig loaded = GSON.fromJson(reader, MaterialConfig.class);
             return loaded != null ? loaded : new MaterialConfig();
-        } catch (IOException e) {
-            e.printStackTrace();
-            return new MaterialConfig();
+        } catch (IOException | JsonSyntaxException e) {
+            ModifyMiningLevel.LOGGER.error("Failed to load exist config, for detail check debug log.");
+            ModifyMiningLevel.LOGGER.error("Reason: {}", e.getMessage());
+            ModifyMiningLevel.LOGGER.debug("Stacktrace:", e);
+
+            return createDefault(configFile, true);
         }
+    }
+
+    private static MaterialConfig createDefault(File configFile, boolean tryCreateBackup) {
+        if (tryCreateBackup) {
+            try {
+                Path configPath = configFile.toPath();
+                Files.copy(configPath, configPath.resolveSibling("modifymininglevel.json.old"), StandardCopyOption.REPLACE_EXISTING);
+                ModifyMiningLevel.LOGGER.info("Exist config is backed up and can be found as modifymininglevel.json.old");
+            } catch (IOException e) {
+                ModifyMiningLevel.LOGGER.error("Failed to backup exist config, for detail check debug log.");
+                ModifyMiningLevel.LOGGER.error("Reason: {}", e.getMessage());
+                ModifyMiningLevel.LOGGER.debug("Stacktrace:", e);
+            }
+        }
+
+        MaterialConfig defaults = new MaterialConfig();
+        defaults.save(configFile);
+        return defaults;
     }
 
     /**
@@ -87,7 +110,9 @@ public class MaterialConfig {
                 GSON.toJson(this, writer);
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            ModifyMiningLevel.LOGGER.error("Failed to save config, for detail check debug log.");
+            ModifyMiningLevel.LOGGER.error("Reason: {}", e.getMessage());
+            ModifyMiningLevel.LOGGER.debug("Reason:", e);
         }
     }
 
