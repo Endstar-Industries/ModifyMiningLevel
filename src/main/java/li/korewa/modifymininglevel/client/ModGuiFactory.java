@@ -42,7 +42,7 @@ public class ModGuiFactory implements IModGuiFactory {
                 "modifymininglevel",
                 false,
                 false,
-                "Modify Mining Level Config"
+                "Modifiable Mining Level Config"
         );
     }
 
