@@ -4,7 +4,7 @@ import org.spongepowered.asm.mixin.Mixins;
 import org.spongepowered.asm.mixin.connect.IMixinConnector;
 import zone.rong.mixinbooter.service.ModDiscoverer;
 
-public class MixinConnector implements IMixinConnector {
+public final class MixinConnector implements IMixinConnector {
 
     @Override
     public void connect() {

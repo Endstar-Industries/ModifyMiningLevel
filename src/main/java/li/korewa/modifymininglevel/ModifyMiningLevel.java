@@ -13,7 +13,7 @@ import org.apache.logging.log4j.Logger;
         version = Tags.VERSION,
         guiFactory = "li.korewa.modifymininglevel.client.ModGuiFactory"
 )
-public class ModifyMiningLevel {
+public final class ModifyMiningLevel {
 
     public static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);
 

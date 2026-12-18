@@ -10,7 +10,9 @@ import slimeknights.tconstruct.library.materials.HeadMaterialStats;
 import slimeknights.tconstruct.library.materials.IMaterialStats;
 
 @Mod.EventBusSubscriber(modid = Tags.MOD_ID)
-public class TinkersConstructAddon {
+public final class TinkersConstructAddon {
+
+    private TinkersConstructAddon() { }
 
     @SubscribeEvent
     @Optional.Method(modid = "tconstruct")

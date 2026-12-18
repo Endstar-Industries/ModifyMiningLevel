@@ -18,7 +18,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import java.util.*;
 
 @Mod.EventBusSubscriber(modid = "modifymininglevel")
-public class ModGuiFactory implements IModGuiFactory {
+public final class ModGuiFactory implements IModGuiFactory {
 
     private static List<ConfigCategory> addons;
 
@@ -50,7 +50,7 @@ public class ModGuiFactory implements IModGuiFactory {
         addons = new ArrayList<>();
         List<IConfigElement> list = new ArrayList<>();
 
-        for (Map.Entry<String, MaterialConfig.String2IntOpenHashMap> addon: MaterialConfig.instance().addonsEntrySet()) {
+        for (Map.Entry<String, MaterialConfig.String2IntHashMap> addon: MaterialConfig.instance().addonsEntrySet()) {
             ConfigCategory category = new ConfigCategory(addon.getKey());
             for (Object2IntMap.Entry<String> entry : addon.getValue().object2IntEntrySet()) {
                 Property prop = new Property(
@@ -82,9 +82,7 @@ public class ModGuiFactory implements IModGuiFactory {
 
         MaterialConfig config = MaterialConfig.instance();
         for (ConfigCategory addon : addons) {
-            for (Map.Entry<String, Property> entry : addon.getValues().entrySet()) {
-                config.getAddonMaterial(addon.getName()).put(entry.getKey(), entry.getValue().getInt());
-            }
+            addon.getValues().forEach((k, v) -> config.getAddonMaterial(addon.getName()).put(k, v.getInt()));
         }
         config.save();
     }
