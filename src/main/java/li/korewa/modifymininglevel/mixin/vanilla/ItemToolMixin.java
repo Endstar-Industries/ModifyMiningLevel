@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(ItemTool.class)
 public abstract class ItemToolMixin {
 
-    @ModifyReturnValue(method = "getHarvestLevel", at = @At("RETURN"), remap = false)
+    @ModifyReturnValue(method = "getHarvestLevel", at = @At(value = "RETURN", ordinal = 0), remap = false)
     // Forge implementation, no remap needed kek
     private int getHarvestLevelFromConfig(int original, @Local(argsOnly = true) ItemStack stack) {
         return MaterialConfig.instance().getToolHarvestLevelFromItem(stack.getItem(), original);
