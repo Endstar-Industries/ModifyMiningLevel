@@ -6,7 +6,6 @@ import li.korewa.modifymininglevel.config.MaterialConfig;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemTool;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ItemTool.class)

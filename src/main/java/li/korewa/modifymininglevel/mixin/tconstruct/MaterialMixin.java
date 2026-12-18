@@ -1,7 +1,6 @@
 package li.korewa.modifymininglevel.mixin.tconstruct;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.llamalad7.mixinextras.sugar.Local;
 import li.korewa.modifymininglevel.config.MaterialConfig;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
