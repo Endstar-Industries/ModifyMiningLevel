@@ -11,24 +11,25 @@ import slimeknights.tconstruct.library.materials.IMaterialStats;
 import slimeknights.tconstruct.library.materials.Material;
 
 @Mixin(value = Material.class, remap = false)
-public class MaterialMixin {
+public abstract class MaterialMixin {
 
-    @Shadow
+    @Shadow(remap = false)
     @Final
     public String identifier;
 
-    @ModifyReturnValue(method = "getStatsOrUnknown", at = @At("TAIL"))
+    @ModifyReturnValue(method = "getStatsOrUnknown", at = @At("TAIL"), remap = false)
     private <T extends IMaterialStats> T getStatsOrUnknown(T original) {
-        if (original instanceof HeadMaterialStats) {
-            HeadMaterialStats stats = (HeadMaterialStats) original;
-            int configStat = MaterialConfig.instance().getAddonMaterial("tconstruct").get(this.identifier);
-            if (stats.harvestLevel == configStat) {
-                return original;
-            } else {
-                return (T) new HeadMaterialStats(stats.durability, stats.miningspeed, stats.attack, configStat);
-            }
+        if (!(original instanceof HeadMaterialStats)) {
+            return original;
         }
-        return original;
+
+        HeadMaterialStats stats = (HeadMaterialStats) original;
+        int configStat = MaterialConfig.instance().getAddonMaterial("tconstruct").getInt(this.identifier);
+        if (stats.harvestLevel == configStat) {
+            return original;
+        }
+
+        return (T) new HeadMaterialStats(stats.durability, stats.miningspeed, stats.attack, configStat);
     }
 
 }
