@@ -2,6 +2,10 @@
 
 Simple mod for pack maker to modify mining (harvest) level of material
 
+Support:
+- Vanilla-like material.
+- Tinkers' Construct (exist tools do not affected).
+
 This repository runs on **Java 25**, **Gradle 9.7.0** + **[RetroFuturaGradle](https://github.com/GTNewHorizons/RetroFuturaGradle) 2.0.3** + **Forge 14.23.5.2847**.
 
 With **coremod and mixin support** that is easy to configure.
