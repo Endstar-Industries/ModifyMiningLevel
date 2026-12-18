@@ -7,8 +7,8 @@ import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
+import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import li.korewa.modifymininglevel.ModifyMiningLevel;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemTool;
@@ -22,7 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -30,16 +30,17 @@ public class MaterialConfig {
 
     private static final Gson GSON = new GsonBuilder()
             .setPrettyPrinting()
-            .registerTypeAdapter(String2IntOpenHashMap.class, new String2IntOpenHashMap.Adapter())
+            .registerTypeAdapter(String2IntHashMap.class, new String2IntHashMap.UnsignedAdapter())
             .create();
 
     private static MaterialConfig config;
     private static String configPath;
 
     private boolean enableConfiguration;
-    private final Map<String, String2IntOpenHashMap> addons = new HashMap<>();
-    private final String2IntOpenHashMap overrideItems = new String2IntOpenHashMap();
+    private final Map<String, String2IntHashMap> addons = new LinkedHashMap<>();
+    private final String2IntHashMap overrideItems = new String2IntHashMap();
 
+    private MaterialConfig() { }
 
     public static MaterialConfig instance() {
         if (config == null) {
@@ -120,11 +121,11 @@ public class MaterialConfig {
         return this.enableConfiguration;
     }
 
-    public Map<String, Integer> getAddonMaterial(String addon) {
-        return addons.computeIfAbsent(addon, k -> new String2IntOpenHashMap());
+    public String2IntHashMap getAddonMaterial(String addon) {
+        return addons.computeIfAbsent(addon, k -> new String2IntHashMap());
     }
 
-    public Set<Map.Entry<String, String2IntOpenHashMap>> addonsEntrySet() {
+    public Set<Map.Entry<String, String2IntHashMap>> addonsEntrySet() {
         return addons.entrySet();
     }
 
@@ -140,32 +141,45 @@ public class MaterialConfig {
         }
     }
 
-    public static class String2IntOpenHashMap extends Object2IntOpenHashMap<String> {
+    public static class String2IntHashMap extends Object2IntLinkedOpenHashMap<String> {
 
-        private static class Adapter extends TypeAdapter<String2IntOpenHashMap> {
+        private String2IntHashMap() {
+            super();
+            defaultReturnValue(-1);
+        }
+
+        public int putIfAbsent(String key, int value) {
+            int v = getInt(key);
+            if (v == -1) {
+                v = put(key, value);
+            }
+            return v;
+        }
+
+        private static class UnsignedAdapter extends TypeAdapter<String2IntHashMap> {
             @Override
-            public void write(JsonWriter out, String2IntOpenHashMap hashmap) throws IOException {
+            public void write(JsonWriter out, String2IntHashMap hashmap) throws IOException {
                 if (hashmap == null) {
                     out.nullValue();
                     return;
                 }
                 out.beginObject();
                 for (Object2IntMap.Entry<String> entry : hashmap.object2IntEntrySet()) {
-                    out.name(entry.getKey()).value(entry.getIntValue());
+                    out.name(entry.getKey()).value(Math.max(0, entry.getIntValue()));
                 }
                 out.endObject();
             }
 
             @Override
-            public String2IntOpenHashMap read(JsonReader in) throws IOException {
+            public String2IntHashMap read(JsonReader in) throws IOException {
                 if (in.peek() == JsonToken.NULL) {
                     in.nextNull();
                     return null;
                 }
-                String2IntOpenHashMap map = new String2IntOpenHashMap();
+                String2IntHashMap map = new String2IntHashMap();
                 in.beginObject();
                 while (in.hasNext()) {
-                    map.put(in.nextName(), in.nextInt());
+                    map.put(in.nextName(), Math.max(0, in.nextInt()));
                 }
                 in.endObject();
                 return map;
