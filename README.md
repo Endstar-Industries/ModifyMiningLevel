@@ -8,8 +8,6 @@ Support:
 
 This repository runs on **Java 25**, **Gradle 9.7.0** + **[RetroFuturaGradle](https://github.com/GTNewHorizons/RetroFuturaGradle) 2.0.3** + **Forge 14.23.5.2847**.
 
-With **coremod and mixin support** that is easy to configure.
-
 ### Contributor instructions:
 
 1. Clone this repository to your local machine.
