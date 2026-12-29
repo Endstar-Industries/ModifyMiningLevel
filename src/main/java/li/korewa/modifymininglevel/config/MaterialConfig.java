@@ -129,16 +129,31 @@ public class MaterialConfig {
         return addons.entrySet();
     }
 
-    public int getToolHarvestLevelFromItem(Item item, int defaultValue) {
+    public int getToolHarvestLevelFromItem(Item item) {
+        int override = getOverrideHarvestLevel(item);
+        if (override > overrideItems.defaultReturnValue()) {
+            return override;
+        }
         if (item instanceof ItemTool) {
             ItemTool itemTool = (ItemTool) item;
-            if (item.getRegistryName() != null && overrideItems.containsKey(item.getRegistryName().toString())) {
-                return Math.max(0, overrideItems.getInt(item.getRegistryName().toString()));
-            }
-            return addons.get("vanilla").computeIfAbsent(itemTool.getToolMaterialName(), k -> defaultValue);
-        } else {
-            return 0;
+            return addons.get("material").getInt(itemTool.getToolMaterialName());
         }
+        return override;
+    }
+
+    public int getOverrideHarvestLevel(String registryName) {
+        if (registryName != null && !registryName.isEmpty()) {
+            return overrideItems.getInt(registryName);
+        }
+        return -1;
+    }
+
+    private int getOverrideHarvestLevel(Item item) {
+        ResourceLocation res = item.getRegistryName();
+        if (res != null) {
+            return getOverrideHarvestLevel(res.toString());
+        }
+        return -1;
     }
 
     public static class String2IntHashMap extends Object2IntLinkedOpenHashMap<String> {
