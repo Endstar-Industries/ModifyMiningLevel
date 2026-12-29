@@ -13,6 +13,7 @@ import li.korewa.modifymininglevel.ModifyMiningLevel;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemTool;
 import net.minecraft.launchwrapper.Launch;
+import net.minecraft.util.ResourceLocation;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -26,19 +27,22 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
+import static it.unimi.dsi.fastutil.HashCommon.arraySize;
+import static it.unimi.dsi.fastutil.HashCommon.maxFill;
+
 public class MaterialConfig {
 
     private static final Gson GSON = new GsonBuilder()
             .setPrettyPrinting()
-            .registerTypeAdapter(String2IntHashMap.class, new String2IntHashMap.UnsignedAdapter())
+            .registerTypeAdapter(String2DualIntHashMap.class, new String2DualIntHashMap.Adapter())
             .create();
 
     private static MaterialConfig config;
     private static String configPath;
 
     private boolean enableConfiguration;
-    private final Map<String, String2IntHashMap> addons = new LinkedHashMap<>();
-    private final String2IntHashMap overrideItems = new String2IntHashMap();
+    private final Map<String, String2DualIntHashMap> addons = new LinkedHashMap<>();
+    private final String2DualIntHashMap overrideItems = new String2DualIntHashMap();
 
     private MaterialConfig() { }
 
@@ -121,11 +125,15 @@ public class MaterialConfig {
         return this.enableConfiguration;
     }
 
-    public String2IntHashMap getAddonMaterial(String addon) {
-        return addons.computeIfAbsent(addon, k -> new String2IntHashMap());
+    public String2DualIntHashMap getAddonMaterial(String addon) {
+        return addons.computeIfAbsent(addon, k -> new String2DualIntHashMap());
     }
 
-    public Set<Map.Entry<String, String2IntHashMap>> addonsEntrySet() {
+    public String2DualIntHashMap getOverrideItems() {
+        return overrideItems;
+    }
+
+    public Set<Map.Entry<String, String2DualIntHashMap>> addonsEntrySet() {
         return addons.entrySet();
     }
 
@@ -156,45 +164,182 @@ public class MaterialConfig {
         return -1;
     }
 
-    public static class String2IntHashMap extends Object2IntLinkedOpenHashMap<String> {
+    public static class String2DualIntHashMap extends Object2IntLinkedOpenHashMap<String> {
 
-        private String2IntHashMap() {
+        protected transient int[] defaultValue;
+
+        private String2DualIntHashMap() {
             super();
+            defaultValue = new int[n + 1];
             defaultReturnValue(-1);
         }
 
-        public int putIfAbsent(String key, int value) {
-            int v = getInt(key);
-            if (v == -1) {
-                v = put(key, value);
+        public int update(String oldKey, String newKey) {
+            if (oldKey.isEmpty()) {
+                return 0;
             }
-            return v;
+
+            if (!oldKey.equals(newKey)) {
+                final int v = removeInt(oldKey);
+                if (!newKey.isEmpty()) {
+                    put(newKey, v);
+                }
+                return 1;
+            }
+            return -1;
         }
 
-        private static class UnsignedAdapter extends TypeAdapter<String2IntHashMap> {
+        public boolean update(String oldKey, String newKey, int newValue) {
+            if (oldKey.isEmpty()) {
+                if (!newKey.isEmpty()) {
+                    put(newKey, newValue);
+                }
+                return false;
+            }
+
+            if (!oldKey.equals(newKey)) {
+                final int v = removeInt(oldKey);
+                if (!newKey.isEmpty()) {
+                    put(newKey, v);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        public void putIfAbsent(String key, int value) {
+            if (getInt(key) == defRetValue) {
+                put(key, value);
+            }
+            putDefault(key, value);
+        }
+
+        public int getDefaultInt(final Object k) {
+            if ((( k) == null)) return containsNullKey ? defaultValue[n] : defRetValue;
+            Object curr;
+            final Object[] key = this.key;
+            int pos;
+            // The starting point.
+            if (((curr = key[pos = (it.unimi.dsi.fastutil.HashCommon.mix((k).hashCode())) & mask]) == null)) return defRetValue;
+            if (((k).equals(curr))) return defaultValue[pos];
+            // There's always an unused entry.
+            while (true) {
+                if (((curr = key[pos = (pos + 1) & mask]) == null)) return defRetValue;
+                if (((k).equals(curr))) return defaultValue[pos];
+            }
+        }
+
+        @Override
+        protected void rehash(final int newN) {
+            final Object[] key = this.key;
+            final int[] value = this.value;
+            final int[] defaultValue = this.defaultValue;
+            final int mask = newN - 1; // Note that this is used by the hashing
+            // macro
+            final String[] newKey = new String[newN + 1];
+            final int[] newValue = new int[newN + 1];
+            final int[] newDefaultValue = new int[newN + 1];
+            int i = first, prev = -1, newPrev = -1, t, pos;
+            final long[] link = this.link;
+            final long[] newLink = new long[newN + 1];
+            first = -1;
+            for (int j = size; j-- != 0;) {
+                if (((key[i]) == null)) pos = newN;
+                else {
+                    pos = (it.unimi.dsi.fastutil.HashCommon.mix((key[i]).hashCode())) & mask;
+                    while (!((newKey[pos]) == null))
+                        pos = (pos + 1) & mask;
+                }
+                newKey[pos] = (String) key[i];
+                newValue[pos] = value[i];
+                newDefaultValue[pos] = defaultValue[i];
+                if (prev != -1) {
+                    newLink[newPrev] ^= ((newLink[newPrev] ^ (pos & 0xFFFFFFFFL)) & 0xFFFFFFFFL);
+                    newLink[pos] ^= ((newLink[pos] ^ ((newPrev & 0xFFFFFFFFL) << 32)) & 0xFFFFFFFF00000000L);
+                    newPrev = pos;
+                } else {
+                    newPrev = first = pos;
+                    // Special case of SET(newLink[ pos ], -1, -1);
+                    newLink[pos] = -1L;
+                }
+                t = i;
+                i = (int) link[i];
+                prev = t;
+            }
+            this.link = newLink;
+            this.last = newPrev;
+            if (newPrev != -1)
+                // Special case of SET_NEXT( newLink[ newPrev ], -1 );
+                newLink[newPrev] |= -1 & 0xFFFFFFFFL;
+            n = newN;
+            this.mask = mask;
+            maxFill = maxFill(n, f);
+            this.key = newKey;
+            this.value = newValue;
+            this.defaultValue = newDefaultValue;
+        }
+
+        private void putDefault(final String k, final int v) {
+            final int pos = insertDefault(k, v);
+            if (pos < 0) return;
+            this.defaultValue[pos] = v;
+        }
+
+        private int insertDefault(final String k, final int v) {
+            int pos;
+            if (((k) == null)) {
+                if (containsNullKey) return n;
+                containsNullKey = true;
+                pos = n;
+            } else {
+                Object curr;
+                final Object[] key = this.key;
+                // The starting point.
+                if (!((curr = key[pos = (it.unimi.dsi.fastutil.HashCommon.mix((k).hashCode())) & mask]) == null)) {
+                    if (((curr).equals(k))) return pos;
+                    while (!((curr = key[pos = (pos + 1) & mask]) == null))
+                        if (((curr).equals(k))) return pos;
+                }
+            }
+            key[pos] = k;
+            defaultValue[pos] = v;
+            if (size == 0) {
+                first = last = pos;
+                // Special case of SET_UPPER_LOWER( link[ pos ], -1, -1 );
+                link[pos] = -1L;
+            } else {
+                link[last] ^= ((link[last] ^ (pos & 0xFFFFFFFFL)) & 0xFFFFFFFFL);
+                link[pos] = ((last & 0xFFFFFFFFL) << 32) | (-1 & 0xFFFFFFFFL);
+                last = pos;
+            }
+            if (size++ >= maxFill) rehash(arraySize(size + 1, f));
+            return -1;
+        }
+
+        private static class Adapter extends TypeAdapter<String2DualIntHashMap> {
             @Override
-            public void write(JsonWriter out, String2IntHashMap hashmap) throws IOException {
+            public void write(JsonWriter out, String2DualIntHashMap hashmap) throws IOException {
                 if (hashmap == null) {
                     out.nullValue();
                     return;
                 }
                 out.beginObject();
                 for (Object2IntMap.Entry<String> entry : hashmap.object2IntEntrySet()) {
-                    out.name(entry.getKey()).value(Math.max(0, entry.getIntValue()));
+                    out.name(entry.getKey()).value(entry.getIntValue());
                 }
                 out.endObject();
             }
 
             @Override
-            public String2IntHashMap read(JsonReader in) throws IOException {
+            public String2DualIntHashMap read(JsonReader in) throws IOException {
                 if (in.peek() == JsonToken.NULL) {
                     in.nextNull();
                     return null;
                 }
-                String2IntHashMap map = new String2IntHashMap();
+                String2DualIntHashMap map = new String2DualIntHashMap();
                 in.beginObject();
                 while (in.hasNext()) {
-                    map.put(in.nextName(), Math.max(0, in.nextInt()));
+                    map.put(in.nextName(), in.nextInt());
                 }
                 in.endObject();
                 return map;
