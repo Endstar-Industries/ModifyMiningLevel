@@ -17,7 +17,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 import java.util.*;
 
-@Mod.EventBusSubscriber(modid = "modifymininglevel")
+@Mod.EventBusSubscriber(modid = Tags.MOD_ID)
 public final class ModGuiFactory implements IModGuiFactory {
 
     private static List<ConfigCategory> addons;
@@ -39,7 +39,7 @@ public final class ModGuiFactory implements IModGuiFactory {
         return new GuiConfig(
                 parentScreen,
                 list,
-                "modifymininglevel",
+                Tags.MOD_ID,
                 false,
                 false,
                 "Modifiable Mining Level Config"
