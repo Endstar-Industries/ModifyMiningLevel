@@ -12,7 +12,7 @@ public abstract class ToolMaterialMixin {
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void onMaterialInit(String enumName, int ordinal, int harvestLevel, int maxUses, float efficiency, float damageVsEntity, int enchantability, CallbackInfo ci) {
-        MaterialConfig.instance().getAddonMaterial("material").put(enumName, harvestLevel);
+        MaterialConfig.instance().getAddonMaterial("material").putIfAbsent(enumName, harvestLevel);
     }
 
 }
